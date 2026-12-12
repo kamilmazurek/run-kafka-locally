@@ -24,12 +24,12 @@ EXIT /B %ERRORLEVEL%
 
 :start
     echo Starting local environment...
-    docker compose up -d
+    docker compose up -d --wait
 
     IF %ERRORLEVEL% NEQ 0 (
         echo.
         echo Error: Failed to start the local environment.
-        echo Please check if the Docker Desktop/daemon is running.
+        echo Please check if the Docker Desktop/daemon is running or run 'local-env logs' to see what went wrong.
         EXIT /B 1
     )
 

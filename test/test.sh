@@ -13,7 +13,6 @@ CURL_OPTS=(--silent --show-error --retry 10 --retry-delay 5 --retry-all-errors)
 main() {
   run_test "Display help" test_help
   run_test "Start the local environment" test_start
-  run_test "Wait for environment initialization" wait_for_initialization
   run_test "Verify Kafka broker is ready" test_kafka_broker_ready
   run_test "Verify Schema Registry is reachable" test_schema_registry_reachable
   run_test "Verify ksqlDB Server is healthy" test_ksqldb_server_healthy
@@ -54,10 +53,6 @@ test_start() {
   for container in "${CONTAINERS[@]}"; do
     assert_output_matches "^$container$"
   done
-}
-
-wait_for_initialization() {
-  sleep 30
 }
 
 test_kafka_broker_ready() {

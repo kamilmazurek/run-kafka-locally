@@ -18,7 +18,6 @@ EXIT /B %RESULT%
 :main
     CALL :run_test "Display help" test_help || EXIT /B 1
     CALL :run_test "Start the local environment" test_start || EXIT /B 1
-    CALL :run_test "Wait for environment initialization" wait_for_initialization || EXIT /B 1
     CALL :run_test "Verify Kafka broker is ready" test_kafka_broker_ready || EXIT /B 1
     CALL :run_test "Verify Schema Registry is reachable" test_schema_registry_reachable || EXIT /B 1
     CALL :run_test "Verify ksqlDB Server is healthy" test_ksqldb_server_healthy || EXIT /B 1
@@ -57,10 +56,6 @@ EXIT /B %RESULT%
     FOR %%C IN (%CONTAINERS%) DO (
         CALL :assert_output_line "%%C" || EXIT /B 1
     )
-    EXIT /B 0
-
-:wait_for_initialization
-    CALL :sleep 30
     EXIT /B 0
 
 :test_kafka_broker_ready
