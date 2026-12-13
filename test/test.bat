@@ -25,12 +25,12 @@ EXIT /B %RESULT%
     CALL :run_test "Verify ksqlDB Server is healthy" test_ksqldb_server_healthy || EXIT /B 1
     CALL :run_test "Verify AKHQ UI is reachable" test_akhq_ui_reachable || EXIT /B 1
     CALL :run_test "Display container status" test_status || EXIT /B 1
-    CALL :run_test "Test seeding data" test_seed_data || EXIT /B 1
+    CALL :run_test "Test loading sample data" test_load_sample_data || EXIT /B 1
     CALL :run_test "Open ksqlDB CLI" test_ksql_cli || EXIT /B 1
     CALL :run_test "Tail logs" test_logs || EXIT /B 1
     CALL :run_test "Stop the local environment" test_stop || EXIT /B 1
     CALL :run_test "Test start failure when Docker is unavailable" test_start_without_docker || EXIT /B 1
-    CALL :run_test "Test seeding data without test-data.sql" test_seed_data_without_sql_file || EXIT /B 1
+    CALL :run_test "Test loading sample data without sample-data.sql" test_load_sample_data_without_sql_file || EXIT /B 1
 
     echo.
     echo All tests passed.
@@ -42,7 +42,7 @@ EXIT /B %RESULT%
         CALL :assert_success || EXIT /B 1
         CALL :assert_output_contains "Local Environment Manager" || EXIT /B 1
         CALL :assert_output_contains "Usage: local-env [command]" || EXIT /B 1
-        FOR %%S IN (start stop clean status logs ksql test-data) DO (
+        FOR %%S IN (start stop clean status logs ksql sample-data) DO (
             CALL :assert_output_matches "  %%S  *- " || EXIT /B 1
         )
     )
@@ -99,10 +99,10 @@ EXIT /B %RESULT%
     )
     EXIT /B 0
 
-:test_seed_data
-    CALL :run .\local-env.bat test-data
+:test_load_sample_data
+    CALL :run .\local-env.bat sample-data
     CALL :assert_success || EXIT /B 1
-    CALL :assert_output_contains "Test data seeded successfully!" || EXIT /B 1
+    CALL :assert_output_contains "Sample data loaded successfully!" || EXIT /B 1
 
     CALL :run docker exec kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic items --from-beginning --max-messages 3 --timeout-ms 30000
     CALL :assert_success || EXIT /B 1
@@ -152,12 +152,12 @@ EXIT /B %RESULT%
     CALL :assert_output_contains "Error: Failed to start the local environment." || EXIT /B 1
     EXIT /B 0
 
-:test_seed_data_without_sql_file
-    MOVE /Y test-data.sql "%TMP_DIR%\test-data.sql" >nul
-    CALL :run .\local-env.bat test-data
-    MOVE /Y "%TMP_DIR%\test-data.sql" test-data.sql >nul
+:test_load_sample_data_without_sql_file
+    MOVE /Y sample-data\sample-data.sql "%TMP_DIR%\sample-data.sql" >nul
+    CALL :run .\local-env.bat sample-data
+    MOVE /Y "%TMP_DIR%\sample-data.sql" sample-data\sample-data.sql >nul
     CALL :assert_failure || EXIT /B 1
-    CALL :assert_output_contains "Error: test-data.sql not found in the current directory!" || EXIT /B 1
+    CALL :assert_output_contains "Error: sample-data\sample-data.sql not found!" || EXIT /B 1
     EXIT /B 0
 
 :fail

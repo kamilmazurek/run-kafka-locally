@@ -15,13 +15,13 @@ EXIT /B %ERRORLEVEL%
     echo Usage: local-env [command]
     echo.
     echo Commands:
-    echo   start     - Starts the environment in the background
-    echo   stop      - Stops the environment without deleting data
-    echo   clean     - Stops the environment and deletes volumes
-    echo   status    - Shows the status of the containers
-    echo   logs      - Tails the logs for all services
-    echo   ksql      - Opens the interactive ksqlDB CLI
-    echo   test-data - Seeds the environment with test data
+    echo   start       - Starts the environment in the background
+    echo   stop        - Stops the environment without deleting data
+    echo   clean       - Stops the environment and deletes volumes
+    echo   status      - Shows the status of the containers
+    echo   logs        - Tails the logs for all services
+    echo   ksql        - Opens the interactive ksqlDB CLI
+    echo   sample-data - Loads sample data into the environment
     echo.
     EXIT /B 0
 
@@ -72,19 +72,19 @@ EXIT /B %ERRORLEVEL%
     docker exec -it ksqldb-cli ksql http://ksqldb-server:8088
     EXIT /B
 
-:test-data
-    echo Seeding items test data via ksqlDB...
+:sample-data
+    echo Loading sample data via ksqlDB...
 
-    IF NOT EXIST test-data.sql (
-        echo Error: test-data.sql not found in the current directory!
+    IF NOT EXIST sample-data\sample-data.sql (
+        echo Error: sample-data\sample-data.sql not found!
         EXIT /B 1
     )
 
     :: Pipe the file into the ksqldb container
-    type test-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
+    type sample-data\sample-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
 
     echo.
-    echo Test data seeded successfully!
+    echo Sample data loaded successfully!
     echo View it in AKHQ (http://localhost:8080) or run 'local-env ksql' and type: SELECT * FROM items EMIT CHANGES;
     EXIT /B 0
 
@@ -103,8 +103,8 @@ EXIT /B %ERRORLEVEL%
         CALL :logs
     ) ELSE IF /I "%COMMAND%"=="ksql" (
         CALL :ksql
-    ) ELSE IF /I "%COMMAND%"=="test-data" (
-        CALL :test-data
+    ) ELSE IF /I "%COMMAND%"=="sample-data" (
+        CALL :sample-data
     ) ELSE (
         CALL :help
     )
