@@ -97,4 +97,7 @@ route() {
   esac
 }
 
+# Point Docker Compose to its configuration
+export COMPOSE_FILE=docker/docker-compose.yml
+
 route "$1"

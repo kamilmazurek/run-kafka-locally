@@ -1,6 +1,9 @@
 @echo off
 SETLOCAL
 
+:: Point Docker Compose to its configuration
+SET "COMPOSE_FILE=docker\docker-compose.yml"
+
 CALL :route "%~1"
 EXIT /B %ERRORLEVEL%
 
