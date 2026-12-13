@@ -3,6 +3,8 @@ SETLOCAL
 
 CD /D "%~dp0.."
 
+SET "COMPOSE_FILE=docker\docker-compose.yml"
+
 SET "TMP_DIR=%TEMP%\local-env-test-%RANDOM%"
 SET "RAW=%TMP_DIR%\raw.txt"
 SET "OUT=%TMP_DIR%\output.txt"

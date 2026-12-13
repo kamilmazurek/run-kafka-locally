@@ -1,3 +1,5 @@
+name: run-kafka-locally
+
 services:
   kafka:
     image: confluentinc/cp-kafka:7.6.0
