@@ -20,12 +20,12 @@ main() {
   run_test "Verify ksqlDB Server is healthy" test_ksqldb_server_healthy
   run_test "Verify AKHQ UI is reachable" test_akhq_ui_reachable
   run_test "Display container status" test_status
-  run_test "Test seeding data" test_seed_data
+  run_test "Test loading sample data" test_load_sample_data
   run_test "Open ksqlDB CLI" test_ksql_cli
   run_test "Tail logs" test_logs
   run_test "Stop the local environment" test_stop
   run_test "Test start failure when Docker is unavailable" test_start_without_docker
-  run_test "Test seeding data without test-data.sql" test_seed_data_without_sql_file
+  run_test "Test loading sample data without sample-data.sql" test_load_sample_data_without_sql_file
 
   echo
   echo "All tests passed."
@@ -38,7 +38,7 @@ test_help() {
     assert_success
     assert_output_contains "Local Environment Manager"
     assert_output_contains "Usage: ./local-env.sh [command]"
-    for sub in start stop clean status logs ksql test-data; do
+    for sub in start stop clean status logs ksql sample-data; do
       assert_output_matches "^  $sub +- "
     done
   done
@@ -95,10 +95,10 @@ test_status() {
   done
 }
 
-test_seed_data() {
-  run bashcov -- ./local-env test-data
+test_load_sample_data() {
+  run bashcov -- ./local-env sample-data
   assert_success
-  assert_output_contains "Test data seeded successfully!"
+  assert_output_contains "Sample data loaded successfully!"
 
   run docker exec kafka kafka-console-consumer --bootstrap-server localhost:9092 \
     --topic items --from-beginning --max-messages 3 --timeout-ms 30000
@@ -141,12 +141,12 @@ test_start_without_docker() {
   assert_output_contains "Error: Failed to start the local environment."
 }
 
-test_seed_data_without_sql_file() {
-  mv test-data.sql "$TMP_DIR/test-data.sql"
-  run bashcov --command-name "test-data without test-data.sql" -- ./local-env test-data
-  mv "$TMP_DIR/test-data.sql" test-data.sql
+test_load_sample_data_without_sql_file() {
+  mv sample-data/sample-data.sql "$TMP_DIR/sample-data.sql"
+  run bashcov --command-name "sample-data without sample-data.sql" -- ./local-env sample-data
+  mv "$TMP_DIR/sample-data.sql" sample-data/sample-data.sql
   assert_failure
-  assert_output_contains "Error: test-data.sql not found in the current directory!"
+  assert_output_contains "Error: sample-data/sample-data.sql not found!"
 }
 
 fail() {

@@ -8,13 +8,13 @@ help() {
   echo "Usage: ./local-env.sh [command]"
   echo ""
   echo "Commands:"
-  echo "  start     - Starts the environment in the background"
-  echo "  stop      - Stops the environment without deleting data"
-  echo "  clean     - Stops the environment and deletes volumes"
-  echo "  status    - Shows the status of the containers"
-  echo "  logs      - Tails the logs for all services"
-  echo "  ksql      - Opens the interactive ksqlDB CLI"
-  echo "  test-data - Seeds the environment with test data"
+  echo "  start       - Starts the environment in the background"
+  echo "  stop        - Stops the environment without deleting data"
+  echo "  clean       - Stops the environment and deletes volumes"
+  echo "  status      - Shows the status of the containers"
+  echo "  logs        - Tails the logs for all services"
+  echo "  ksql        - Opens the interactive ksqlDB CLI"
+  echo "  sample-data - Loads sample data into the environment"
   echo ""
 }
 
@@ -64,19 +64,19 @@ ksql() {
   docker exec -it ksqldb-cli ksql http://ksqldb-server:8088
 }
 
-test_data() {
-  echo "Seeding items test data via ksqlDB..."
+sample_data() {
+  echo "Loading sample data via ksqlDB..."
 
-  if [ ! -f test-data.sql ]; then
-    echo "Error: test-data.sql not found in the current directory!"
+  if [ ! -f sample-data/sample-data.sql ]; then
+    echo "Error: sample-data/sample-data.sql not found!"
     return 1
   fi
 
   # Pipe the file into the ksqldb container
-  cat test-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
+  cat sample-data/sample-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
 
   echo ""
-  echo "Test data seeded successfully!"
+  echo "Sample data loaded successfully!"
   echo "View it in AKHQ (http://localhost:8080) or run './local-env.sh ksql' and type: SELECT * FROM items EMIT CHANGES;"
 }
 
@@ -92,7 +92,7 @@ route() {
     status) status ;;
     logs) logs ;;
     ksql) ksql ;;
-    test-data) test_data ;;
+    sample-data) sample_data ;;
     *) help ;;
   esac
 }
