@@ -52,7 +52,7 @@ EXIT /B %RESULT%
     CALL :run .\local-env.bat start
     CALL :assert_success || EXIT /B 1
     CALL :assert_output_contains "Environment is up!" || EXIT /B 1
-    CALL :assert_output_contains "- Kafka Broker: localhost:9092" || EXIT /B 1
+    CALL :assert_output_contains "- Kafka Broker:    localhost:9092" || EXIT /B 1
 
     CALL :run docker compose ps --status running --services
     FOR %%C IN (%CONTAINERS%) DO (
@@ -115,7 +115,7 @@ EXIT /B %RESULT%
     :: cmd cannot provide a TTY for "docker exec -it", so only the launch message is checked
     (echo exit) | CALL .\local-env.bat ksql > "%OUT%" 2>&1
     TYPE "%OUT%"
-    CALL :assert_output_contains "Opening ksqlDB CLI..." || EXIT /B 1
+    CALL :assert_output_contains "Opening ksqlDB CLI" || EXIT /B 1
     EXIT /B 0
 
 :test_logs

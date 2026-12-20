@@ -41,7 +41,7 @@ Following steps provide a quick way to get started with the environment:
     local-env start
     ```
 
-4. Wait until the environment is fully initialized (you can simply use `local-env logs` for details). Then you can load sample data into the cluster:
+4. Once the environment is up, you can load sample data into the cluster:
 
    **For Linux/macOS:**
     ```bash
@@ -154,7 +154,7 @@ You should see a confirmation that the environment started successfully, along w
   <i>Sample output of a successful environment start</i>
 </p>
 
-The containers have been started. However, you might need to wait a bit while the cluster finishes booting up.
+The `start` command waits until all services are healthy, so the environment is ready to use as soon as it completes.
 
 ### Verify Services and Logs
 
@@ -186,14 +186,14 @@ local-env logs
 ## Loading Sample Data
 
 By default, the started Kafka cluster contains no messages, so you may want to add some sample data.
-To make testing easier and more efficient, this environment includes a quick way to inject sample data using the provided `loca-env` scripts.
+To make testing easier and more efficient, this environment includes a quick way to inject sample data using the provided `local-env` scripts.
 
 Sample data is stored in the `sample-data/sample-data.sql` file, which contains ksqlDB statements.
 By default, it automatically creates a stream named `items` and inserts three sample records into it.
 
 When you run the `sample-data` command, the script pipes the contents of `sample-data.sql` directly into the `ksqldb-cli` container, executing the queries on the `ksqldb-server`.
 
-To load sample data into the environment, **wait until the environment is fully initialized**, then run the following command:
+To load sample data into the environment, start it and then run the following command:
 
 **For Linux/macOS:**
 ```bash
