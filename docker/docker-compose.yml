@@ -36,7 +36,8 @@ services:
     image: confluentinc/cp-schema-registry:7.6.0
     container_name: schema-registry
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
     ports:
       - "8081:8081"
     environment:
@@ -55,8 +56,10 @@ services:
     image: tchiotludo/akhq:0.25.0
     container_name: akhq
     depends_on:
-      - kafka
-      - schema-registry
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
@@ -78,8 +81,10 @@ services:
     image: confluentinc/cp-ksqldb-server:7.6.0
     container_name: ksqldb-server
     depends_on:
-      - kafka
-      - schema-registry
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
     ports:
       - "8088:8088"
     environment:
@@ -100,7 +105,8 @@ services:
     image: confluentinc/cp-ksqldb-cli:7.6.0
     container_name: ksqldb-cli
     depends_on:
-      - ksqldb-server
+      ksqldb-server:
+        condition: service_healthy
     entrypoint: /bin/sh
     tty: true
 
