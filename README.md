@@ -415,7 +415,7 @@ SELECT * FROM items WHERE name='Item A' EMIT CHANGES;
 +---------------+---------------+---------------+
 |ID             |NAME           |DESCRIPTION    |
 +---------------+---------------+---------------+
-|1              |Item A         |Test item A    |
+|1              |Item A         |Sample item A  |
 ```
 
 I like streams for analyzing event logs, but usually I'm more interested in the current state, which is where tables come in.
@@ -440,7 +440,7 @@ SELECT * FROM items_table WHERE id = '1';
 +-------------------+-------------------+-------------------+
 |ID                 |LATEST_NAME        |LATEST_DESCRIPTION |
 +-------------------+-------------------+-------------------+
-|1                  |Item A             |Test item A        |
+|1                  |Item A             |Sample item A      |
 ```
 
 You can also apply transformations. For example, you can format a stream and output it to a new Kafka topic:
