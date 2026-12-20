@@ -192,6 +192,8 @@ Sample data is stored in the `sample-data/sample-data.sql` file, which contains 
 By default, it automatically creates a stream named `items` and inserts three sample records into it.
 
 When you run the `sample-data` command, the script pipes the contents of `sample-data.sql` directly into the `ksqldb-cli` container, executing the queries on the `ksqldb-server`.
+If the `items` topic already exists, the command skips loading, so no duplicate messages are added.
+To reload sample data, run the `clean` command first (warning: this deletes local data).
 
 To load sample data into the environment, start it and then run the following command:
 

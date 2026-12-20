@@ -26,9 +26,11 @@ EXIT /B %RESULT%
     CALL :run_test "Verify AKHQ UI is reachable" test_akhq_ui_reachable || EXIT /B 1
     CALL :run_test "Display container status" test_status || EXIT /B 1
     CALL :run_test "Test loading sample data" test_load_sample_data || EXIT /B 1
+    CALL :run_test "Test loading sample data when topic exists" test_load_sample_data_when_topic_exists || EXIT /B 1
     CALL :run_test "Open ksqlDB CLI" test_ksql_cli || EXIT /B 1
     CALL :run_test "Tail logs" test_logs || EXIT /B 1
     CALL :run_test "Stop the local environment" test_stop || EXIT /B 1
+    CALL :run_test "Test loading sample data when environment is stopped" test_load_sample_data_when_environment_stopped || EXIT /B 1
     CALL :run_test "Test start failure when Docker is unavailable" test_start_without_docker || EXIT /B 1
     CALL :run_test "Test loading sample data without sample-data.sql" test_load_sample_data_without_sql_file || EXIT /B 1
 
@@ -100,6 +102,13 @@ EXIT /B %RESULT%
     EXIT /B 0
 
 :test_load_sample_data
+    :: Start without the sample data topic, as sample-data does not load into an existing one
+    (echo DROP STREAM IF EXISTS items DELETE TOPIC;) | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088 > "%RAW%" 2>&1
+    SET "STATUS=%ERRORLEVEL%"
+    MORE < "%RAW%" > "%OUT%"
+    TYPE "%OUT%"
+    CALL :assert_success || EXIT /B 1
+
     CALL :run .\local-env.bat sample-data
     CALL :assert_success || EXIT /B 1
     CALL :assert_output_contains "Sample data loaded successfully!" || EXIT /B 1
@@ -109,6 +118,17 @@ EXIT /B %RESULT%
     CALL :assert_output_contains "Item A" || EXIT /B 1
     CALL :assert_output_contains "Item B" || EXIT /B 1
     CALL :assert_output_contains "Item C" || EXIT /B 1
+    EXIT /B 0
+
+:test_load_sample_data_when_topic_exists
+    CALL :run .\local-env.bat sample-data
+    CALL :assert_success || EXIT /B 1
+    CALL :assert_output_contains "Sample data topic already exists: items" || EXIT /B 1
+    CALL :assert_output_contains "Skipping load." || EXIT /B 1
+
+    CALL :run docker exec kafka kafka-get-offsets --bootstrap-server localhost:9092 --topic items
+    CALL :assert_success || EXIT /B 1
+    CALL :assert_output_line "items:0:3" || EXIT /B 1
     EXIT /B 0
 
 :test_ksql_cli
@@ -142,6 +162,12 @@ EXIT /B %RESULT%
         CALL :fail "Expected no running containers after stop"
         EXIT /B 1
     )
+    EXIT /B 0
+
+:test_load_sample_data_when_environment_stopped
+    CALL :run .\local-env.bat sample-data
+    CALL :assert_failure || EXIT /B 1
+    CALL :assert_output_contains "Error: Failed to load sample data. Is the environment running?" || EXIT /B 1
     EXIT /B 0
 
 :test_start_without_docker

@@ -21,9 +21,11 @@ main() {
   run_test "Verify AKHQ UI is reachable" test_akhq_ui_reachable
   run_test "Display container status" test_status
   run_test "Test loading sample data" test_load_sample_data
+  run_test "Test loading sample data when topic exists" test_load_sample_data_when_topic_exists
   run_test "Open ksqlDB CLI" test_ksql_cli
   run_test "Tail logs" test_logs
   run_test "Stop the local environment" test_stop
+  run_test "Test loading sample data when environment is stopped" test_load_sample_data_when_environment_stopped
   run_test "Test start failure when Docker is unavailable" test_start_without_docker
   run_test "Test loading sample data without sample-data.sql" test_load_sample_data_without_sql_file
 
@@ -96,6 +98,10 @@ test_status() {
 }
 
 test_load_sample_data() {
+  # Start without the sample data topic, as sample-data does not load into an existing one
+  run bash -c 'echo "DROP STREAM IF EXISTS items DELETE TOPIC;" | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088'
+  assert_success
+
   run bashcov -- ./local-env sample-data
   assert_success
   assert_output_contains "Sample data loaded successfully!"
@@ -106,6 +112,17 @@ test_load_sample_data() {
   assert_output_contains "Item A"
   assert_output_contains "Item B"
   assert_output_contains "Item C"
+}
+
+test_load_sample_data_when_topic_exists() {
+  run bashcov --command-name "sample-data when topic exists" -- ./local-env sample-data
+  assert_success
+  assert_output_contains "Sample data topic already exists: items"
+  assert_output_contains "Skipping load."
+
+  run docker exec kafka kafka-get-offsets --bootstrap-server localhost:9092 --topic items
+  assert_success
+  assert_output_matches "^items:0:3$"
 }
 
 test_ksql_cli() {
@@ -133,6 +150,12 @@ test_stop() {
 
   run docker compose ps --quiet
   assert_equals "" "$OUTPUT" "Running containers after stop"
+}
+
+test_load_sample_data_when_environment_stopped() {
+  run bashcov --command-name "sample-data when environment is stopped" -- ./local-env sample-data
+  assert_failure
+  assert_output_contains "Error: Failed to load sample data. Is the environment running?"
 }
 
 test_start_without_docker() {

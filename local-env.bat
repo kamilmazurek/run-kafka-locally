@@ -80,8 +80,26 @@ EXIT /B %ERRORLEVEL%
         EXIT /B 1
     )
 
+    :: Do not load sample data twice, so that no duplicate messages are added (MORE converts line endings for FINDSTR)
+    docker exec kafka kafka-topics --bootstrap-server localhost:9092 --list 2>nul | MORE | FINDSTR /X /C:"items" >nul
+
+    IF %ERRORLEVEL% EQU 0 (
+        echo Sample data topic already exists: items
+        echo Skipping load. Run 'local-env clean' first to reset and reload ^(warning: this deletes local data^).
+        EXIT /B 0
+    )
+
     :: Pipe the file into the ksqldb container
     type sample-data\sample-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
+
+    :: Make sure messages were added
+    docker exec kafka kafka-get-offsets --bootstrap-server localhost:9092 --topic items 2>nul | FINDSTR /R /C:"^items:0:[1-9]" >nul
+
+    IF %ERRORLEVEL% NEQ 0 (
+        echo.
+        echo Error: Failed to load sample data. Is the environment running?
+        EXIT /B 1
+    )
 
     echo.
     echo Sample data loaded successfully!
