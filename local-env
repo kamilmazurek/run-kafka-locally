@@ -72,8 +72,22 @@ sample_data() {
     return 1
   fi
 
+  # Do not load sample data twice, so that no duplicate messages are added
+  if docker exec kafka kafka-topics --bootstrap-server localhost:9092 --list 2> /dev/null | grep -qx "items"; then
+    echo "Sample data topic already exists: items"
+    echo "Skipping load. Run './local-env clean' first to reset and reload (warning: this deletes local data)."
+    return 0
+  fi
+
   # Pipe the file into the ksqldb container
   cat sample-data/sample-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
+
+  # Make sure messages were added
+  if ! docker exec kafka kafka-get-offsets --bootstrap-server localhost:9092 --topic items 2> /dev/null | grep -q "^items:0:[1-9]"; then
+    echo ""
+    echo "Error: Failed to load sample data. Is the environment running?"
+    return 1
+  fi
 
   echo ""
   echo "Sample data loaded successfully!"
