@@ -38,10 +38,10 @@ EXIT /B %ERRORLEVEL%
 
     echo.
     echo Environment is up!
-    echo - Kafka Broker: localhost:9092
+    echo - Kafka Broker:    localhost:9092
     echo - Schema Registry: http://localhost:8081
-    echo - AKHQ UI: http://localhost:8080
-    echo - ksqlDB Server: http://localhost:8088
+    echo - AKHQ UI:         http://localhost:8080  (no login required)
+    echo - ksqlDB Server:   http://localhost:8088
     echo.
     echo Type 'local-env help' to see available commands.
     EXIT /B 0
@@ -68,7 +68,7 @@ EXIT /B %ERRORLEVEL%
     EXIT /B
 
 :ksql
-    echo Opening ksqlDB CLI...
+    echo Opening ksqlDB CLI (type exit to quit)...
     docker exec -it ksqldb-cli ksql http://ksqldb-server:8088
     EXIT /B
 

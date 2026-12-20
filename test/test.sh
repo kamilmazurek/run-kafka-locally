@@ -37,7 +37,7 @@ test_help() {
     run bashcov -- ./local-env "$cmd"
     assert_success
     assert_output_contains "Local Environment Manager"
-    assert_output_contains "Usage: ./local-env.sh [command]"
+    assert_output_contains "Usage: ./local-env [command]"
     for sub in start stop clean status logs ksql sample-data; do
       assert_output_matches "^  $sub +- "
     done
@@ -48,7 +48,7 @@ test_start() {
   run bashcov -- ./local-env start
   assert_success
   assert_output_contains "Environment is up!"
-  assert_output_contains "- Kafka Broker: localhost:9092"
+  assert_output_contains "- Kafka Broker:    localhost:9092"
 
   run docker compose ps --status running --services
   local container
@@ -111,7 +111,7 @@ test_load_sample_data() {
 test_ksql_cli() {
   run bash -c 'echo "exit" | timeout 120 script --quiet --return --command "bashcov -- ./local-env ksql" /dev/null'
   assert_success
-  assert_output_contains "Opening ksqlDB CLI..."
+  assert_output_contains "Opening ksqlDB CLI"
 }
 
 test_logs() {
