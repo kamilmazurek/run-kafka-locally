@@ -20,14 +20,15 @@ main() {
   run_test "Verify ksqlDB Server is healthy" test_ksqldb_server_healthy
   run_test "Verify AKHQ UI is reachable" test_akhq_ui_reachable
   run_test "Display container status" test_status
-  run_test "Test loading sample data" test_load_sample_data
-  run_test "Test loading sample data when topic exists" test_load_sample_data_when_topic_exists
+  run_test "Test loading invalid seed data" test_load_invalid_seed_data
+  run_test "Test loading seed data" test_load_seed_data
+  run_test "Test loading seed data when already loaded" test_load_seed_data_when_already_loaded
   run_test "Open ksqlDB CLI" test_ksql_cli
   run_test "Tail logs" test_logs
   run_test "Stop the local environment" test_stop
-  run_test "Test loading sample data when environment is stopped" test_load_sample_data_when_environment_stopped
+  run_test "Test loading seed data when environment is stopped" test_load_seed_data_when_environment_stopped
   run_test "Test start failure when Docker is unavailable" test_start_without_docker
-  run_test "Test loading sample data without sample-data.sql" test_load_sample_data_without_sql_file
+  run_test "Test loading seed data without seed-data.sql" test_load_seed_data_without_sql_file
 
   echo
   echo "All tests passed."
@@ -40,7 +41,7 @@ test_help() {
     assert_success
     assert_output_contains "Local Environment Manager"
     assert_output_contains "Usage: ./local-env [command]"
-    for sub in start stop clean status logs ksql sample-data; do
+    for sub in start stop clean status logs ksql seed-data; do
       assert_output_matches "^  $sub +- "
     done
   done
@@ -97,14 +98,26 @@ test_status() {
   done
 }
 
-test_load_sample_data() {
-  # Start without the sample data topic, as sample-data does not load into an existing one
+test_load_invalid_seed_data() {
+  delete_seed_data_marker
+
+  mv seed-data/seed-data.sql "$TMP_DIR/seed-data.sql"
+  echo "INSERT INTO missing_stream (id) VALUES ('1');" > seed-data/seed-data.sql
+  run bashcov --command-name "seed-data with invalid SQL" -- ./local-env seed-data
+  mv "$TMP_DIR/seed-data.sql" seed-data/seed-data.sql
+  assert_failure
+  assert_output_contains "Error: Failed to load seed data. See the ksqlDB output above."
+}
+
+test_load_seed_data() {
+  # Start without seed data, as seed-data does not load it twice
+  delete_seed_data_marker
   run bash -c 'echo "DROP STREAM IF EXISTS items DELETE TOPIC;" | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088'
   assert_success
 
-  run bashcov -- ./local-env sample-data
+  run bashcov -- ./local-env seed-data
   assert_success
-  assert_output_contains "Sample data loaded successfully!"
+  assert_output_contains "Seed data loaded successfully!"
 
   run docker exec kafka kafka-console-consumer --bootstrap-server localhost:9092 \
     --topic items --from-beginning --max-messages 3 --timeout-ms 30000
@@ -114,10 +127,10 @@ test_load_sample_data() {
   assert_output_contains "Item C"
 }
 
-test_load_sample_data_when_topic_exists() {
-  run bashcov --command-name "sample-data when topic exists" -- ./local-env sample-data
+test_load_seed_data_when_already_loaded() {
+  run bashcov --command-name "seed-data when already loaded" -- ./local-env seed-data
   assert_success
-  assert_output_contains "Sample data topic already exists: items"
+  assert_output_contains "Seed data is already loaded."
   assert_output_contains "Skipping load."
 
   run docker exec kafka kafka-get-offsets --bootstrap-server localhost:9092 --topic items
@@ -152,10 +165,10 @@ test_stop() {
   assert_equals "" "$OUTPUT" "Running containers after stop"
 }
 
-test_load_sample_data_when_environment_stopped() {
-  run bashcov --command-name "sample-data when environment is stopped" -- ./local-env sample-data
+test_load_seed_data_when_environment_stopped() {
+  run bashcov --command-name "seed-data when environment is stopped" -- ./local-env seed-data
   assert_failure
-  assert_output_contains "Error: Failed to load sample data. Is the environment running?"
+  assert_output_contains "Error: Failed to load seed data. Is the environment running?"
 }
 
 test_start_without_docker() {
@@ -164,12 +177,17 @@ test_start_without_docker() {
   assert_output_contains "Error: Failed to start the local environment."
 }
 
-test_load_sample_data_without_sql_file() {
-  mv sample-data/sample-data.sql "$TMP_DIR/sample-data.sql"
-  run bashcov --command-name "sample-data without sample-data.sql" -- ./local-env sample-data
-  mv "$TMP_DIR/sample-data.sql" sample-data/sample-data.sql
+test_load_seed_data_without_sql_file() {
+  mv seed-data/seed-data.sql "$TMP_DIR/seed-data.sql"
+  run bashcov --command-name "seed-data without seed-data.sql" -- ./local-env seed-data
+  mv "$TMP_DIR/seed-data.sql" seed-data/seed-data.sql
   assert_failure
-  assert_output_contains "Error: sample-data/sample-data.sql not found!"
+  assert_output_contains "Error: seed-data/seed-data.sql not found!"
+}
+
+delete_seed_data_marker() {
+  run docker exec kafka kafka-topics --bootstrap-server localhost:9092 --delete --if-exists --topic seed-data-loaded
+  assert_success
 }
 
 fail() {
