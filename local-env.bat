@@ -15,13 +15,13 @@ EXIT /B %ERRORLEVEL%
     echo Usage: local-env [command]
     echo.
     echo Commands:
-    echo   start       - Starts the environment in the background
-    echo   stop        - Stops the environment without deleting data
-    echo   clean       - Stops the environment and deletes volumes
-    echo   status      - Shows the status of the containers
-    echo   logs        - Tails the logs for all services
-    echo   ksql        - Opens the interactive ksqlDB CLI
-    echo   sample-data - Loads sample data into the environment
+    echo   start     - Starts the environment in the background
+    echo   stop      - Stops the environment without deleting data
+    echo   clean     - Stops the environment and deletes volumes
+    echo   status    - Shows the status of the containers
+    echo   logs      - Tails the logs for all services
+    echo   ksql      - Opens the interactive ksqlDB CLI
+    echo   seed-data - Loads seed data into the environment
     echo.
     EXIT /B 0
 
@@ -72,38 +72,52 @@ EXIT /B %ERRORLEVEL%
     docker exec -it ksqldb-cli ksql http://ksqldb-server:8088
     EXIT /B
 
-:sample-data
-    echo Loading sample data via ksqlDB...
+:seed-data
+    echo Loading seed data via ksqlDB...
 
-    IF NOT EXIST sample-data\sample-data.sql (
-        echo Error: sample-data\sample-data.sql not found!
+    IF NOT EXIST seed-data\seed-data.sql (
+        echo Error: seed-data\seed-data.sql not found!
         EXIT /B 1
     )
 
-    :: Do not load sample data twice, so that no duplicate messages are added (MORE converts line endings for FINDSTR)
-    docker exec kafka kafka-topics --bootstrap-server localhost:9092 --list 2>nul | MORE | FINDSTR /X /C:"items" >nul
+    :: Do not load seed data twice, so that no duplicate messages are added (MORE converts line endings for FINDSTR)
+    docker exec kafka kafka-topics --bootstrap-server localhost:9092 --list 2>nul | MORE | FINDSTR /X /C:"seed-data-loaded" >nul
 
     IF %ERRORLEVEL% EQU 0 (
-        echo Sample data topic already exists: items
-        echo Skipping load. Run 'local-env clean' first to reset and reload ^(warning: this deletes local data^).
+        echo Seed data is already loaded.
+        echo Skipping load. To load it again, run 'local-env clean' ^(warning: this deletes local data^), 'local-env start' and 'local-env seed-data'.
         EXIT /B 0
     )
 
     :: Pipe the file into the ksqldb container
-    type sample-data\sample-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088
+    SET "KSQL_OUTPUT=%TEMP%\local-env-seed-data-%RANDOM%.txt"
+    type seed-data\seed-data.sql | docker exec -i ksqldb-cli ksql http://ksqldb-server:8088 > "%KSQL_OUTPUT%" 2>&1
+    type "%KSQL_OUTPUT%"
 
-    :: Make sure messages were added
-    docker exec kafka kafka-get-offsets --bootstrap-server localhost:9092 --topic items 2>nul | FINDSTR /R /C:"^items:0:[1-9]" >nul
+    :: ksqlDB CLI exits with 0 even if a statement fails, but it prints errors in red
+    FINDSTR /L /C:"[31m" "%KSQL_OUTPUT%" >nul
+    SET "ERRORS_NOT_FOUND=%ERRORLEVEL%"
+    DEL "%KSQL_OUTPUT%"
+
+    IF %ERRORS_NOT_FOUND% EQU 0 (
+        echo.
+        echo Error: Failed to load seed data. See the ksqlDB output above.
+        echo Some data may already be loaded. Run 'local-env clean' before trying again ^(warning: this deletes local data^).
+        EXIT /B 1
+    )
+
+    :: Mark seed data as loaded
+    docker exec kafka kafka-topics --bootstrap-server localhost:9092 --create --topic seed-data-loaded --partitions 1 --replication-factor 1 >nul 2>&1
 
     IF %ERRORLEVEL% NEQ 0 (
         echo.
-        echo Error: Failed to load sample data. Is the environment running?
+        echo Error: Failed to load seed data. Is the environment running?
         EXIT /B 1
     )
 
     echo.
-    echo Sample data loaded successfully!
-    echo View it in AKHQ (http://localhost:8080) or run 'local-env ksql' and type: SELECT * FROM items EMIT CHANGES;
+    echo Seed data loaded successfully!
+    echo View it in AKHQ (http://localhost:8080) or query it using 'local-env ksql'.
     EXIT /B 0
 
 :route
@@ -121,8 +135,8 @@ EXIT /B %ERRORLEVEL%
         CALL :logs
     ) ELSE IF /I "%COMMAND%"=="ksql" (
         CALL :ksql
-    ) ELSE IF /I "%COMMAND%"=="sample-data" (
-        CALL :sample-data
+    ) ELSE IF /I "%COMMAND%"=="seed-data" (
+        CALL :seed-data
     ) ELSE (
         CALL :help
     )

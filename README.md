@@ -41,19 +41,19 @@ Following steps provide a quick way to get started with the environment:
     local-env start
     ```
 
-4. Once the environment is up, you can load sample data into the cluster:
+4. Once the environment is up, you can load seed data into the cluster:
 
    **For Linux/macOS:**
     ```bash
-    ./local-env sample-data
+    ./local-env seed-data
     ```
 
    **For Windows:**
     ```cmd
-    local-env sample-data
+    local-env seed-data
     ```
 
-5. Verify that the application is running and the sample data is present by opening the AKHQ UI in a web browser:
+5. Verify that the application is running and the seed data is present by opening the AKHQ UI in a web browser:
     ```console
     http://localhost:8080
     ```
@@ -65,7 +65,7 @@ Following steps provide a quick way to get started with the environment:
 * [Apache Kafka in Data Engineering](#apache-kafka-in-data-engineering)
 * [Technology Stack](#technology-stack)
 * [Deployment](#deployment)
-* [Loading Sample Data](#loading-sample-data)
+* [Loading Seed Data](#loading-seed-data)
 * [Monitoring and Management via AKHQ](#monitoring-and-management-via-akhq)
 * [Managing Topics and Messages via CLI](#managing-topics-and-messages-via-cli)
 * [Schema Registry for Data Contracts](#schema-registry-for-data-contracts)
@@ -86,7 +86,7 @@ To accelerate development while maintaining an industry-standard stack, the envi
 * **Schema Registry**: Manages Avro, Protobuf, or JSON schemas to enforce strict data contracts.
 * **ksqlDB**: Simplifies data analysis with intuitive SQL-like queries.
 * **AKHQ**: Provides a clean web interface to easily inspect topics, messages, and consumer groups.
-* **Wrapper Scripts**: Help with controlling environment and loading sample data.
+* **Wrapper Scripts**: Help with controlling environment and loading seed data.
 
 It reduces repetitive setup by providing ready-to-use infrastructure, allowing developers to focus on producing, consuming, and transforming data.
 
@@ -127,7 +127,7 @@ In summary, the stack looks as follows:
 
 The entire infrastructure is containerized and orchestrated using Docker Compose.
 To make managing the lifecycle of the environment easier, this repository includes `local-env` scripts.
-These wrapper scripts help you quickly start services, load sample data, view logs, and more.
+These wrapper scripts help you quickly start services, load seed data, view logs, and more.
 
 ### Start the Environment
 To start the Kafka broker, Schema Registry, ksqlDB, and AKHQ in the background, simply use the `start` command:
@@ -183,28 +183,30 @@ If you need to troubleshoot or simply want to watch the components boot up in re
 local-env logs
 ```
 
-## Loading Sample Data
+## Loading Seed Data
 
-By default, the started Kafka cluster contains no messages, so you may want to add some sample data.
-To make testing easier and more efficient, this environment includes a quick way to inject sample data using the provided `local-env` scripts.
+By default, the started Kafka cluster contains no messages, so you may want to add some seed data.
+To make testing easier and more efficient, this environment includes a quick way to inject seed data using the provided `local-env` scripts.
 
-Sample data is stored in the `sample-data/sample-data.sql` file, which contains ksqlDB statements.
+Seed data is stored in the `seed-data/seed-data.sql` file, which contains ksqlDB statements.
 By default, it automatically creates a stream named `items` and inserts three sample records into it.
+You can replace its contents with your own data.
 
-When you run the `sample-data` command, the script pipes the contents of `sample-data.sql` directly into the `ksqldb-cli` container, executing the queries on the `ksqldb-server`.
-If the `items` topic already exists, the command skips loading, so no duplicate messages are added.
-To reload sample data, run the `clean` command first (warning: this deletes local data).
+When you run the `seed-data` command, the script pipes the contents of `seed-data.sql` directly into the `ksqldb-cli` container, executing the queries on the `ksqldb-server`.
+After a successful load, the script creates an empty `seed-data-loaded` topic.
+If this topic already exists, the command skips loading, so no duplicate messages are added.
+To reload seed data, run the `clean` command first (warning: this deletes local data).
 
-To load sample data into the environment, start it and then run the following command:
+To load seed data into the environment, start it and then run the following command:
 
 **For Linux/macOS:**
 ```bash
-./local-env sample-data
+./local-env seed-data
 ```
 
 **For Windows:**
 ```cmd
-local-env sample-data
+local-env seed-data
 ```
 
 Once the script completes successfully, you can easily verify that the messages were published to your cluster, e.g. by using AKHQ.
@@ -355,7 +357,7 @@ Once connected, you will see the ksqlDB prompt:
 </p>
 
 
-If you already [loaded sample data](#loading-sample-data) (`sample-data` command), ksqlDB will already have the items stream defined.
+If you already [loaded seed data](#loading-seed-data) (`seed-data` command), ksqlDB will already have the items stream defined.
 
 You can easily list available topics:
 ```sql
